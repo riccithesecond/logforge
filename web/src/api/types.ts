@@ -92,6 +92,23 @@ export interface IShipRecord {
   at: string;
 }
 
+export type TDetectionStatus = "fired" | "missed" | "inconclusive" | "untested" | "error" | "no_rule";
+
+/** Outcome of one detection the plan expects, measured around the last ship. */
+export interface IDetectionResult {
+  rule_id?: string;
+  name: string;
+  severity?: string;
+  disabled?: boolean;
+  steps: string[];
+  tables?: string[];
+  status: TDetectionStatus;
+  matches: number;
+  baseline?: number;
+  detail?: string;
+  tested_at?: string;
+}
+
 export interface IUsage {
   input_tokens: number;
   output_tokens: number;
@@ -115,6 +132,7 @@ export interface ISessionView {
   gaps: IGap[];
   finalized: IFinalization | null;
   ships: IShipRecord[];
+  detections: IDetectionResult[];
   usage: IUsage;
   turns: number;
 }
@@ -195,6 +213,8 @@ export interface ISchemaView {
   source?: "live" | "cache";
   fetched_at?: string;
   tables: ITableBrief[];
+  /** How many fried-plantains detection rules are loaded. */
+  rules: number;
 }
 
 export interface IScenarioExample {

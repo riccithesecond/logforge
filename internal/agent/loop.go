@@ -24,6 +24,7 @@ import (
 	"github.com/anthropics/anthropic-sdk-go/v2/shared/constant"
 
 	"github.com/riccithesecond/logforge/internal/cmdb"
+	"github.com/riccithesecond/logforge/internal/detection"
 	"github.com/riccithesecond/logforge/internal/schema"
 	"github.com/riccithesecond/logforge/internal/session"
 )
@@ -62,6 +63,7 @@ type Config struct {
 type Deps struct {
 	Client  anthropic.Client
 	Catalog func() *schema.Catalog
+	Rules   func() *detection.Catalog // optional; nil skips rule id checks
 	CMDB    func() (*cmdb.Resolver, *cmdb.Summary)
 	Save    func(*session.Session) error // called with the session lock held
 	Log     *slog.Logger
@@ -432,6 +434,9 @@ func (r *Runner) runTools(s *session.Session, cat *schema.Catalog, res *cmdb.Res
 
 	s.Lock()
 	env := &Env{Catalog: cat, Resolver: res, Session: s, Now: r.deps.Now(), OutputDir: r.cfg.OutputDir}
+	if r.deps.Rules != nil {
+		env.Rules = r.deps.Rules()
+	}
 	for i, b := range m.Content {
 		if b.Type != "tool_use" || i < fb {
 			continue
@@ -517,6 +522,10 @@ func summarizeResult(name, out string, isErr bool) string {
 	case "list_tables":
 		if t, ok := m["tables"].([]any); ok {
 			return fmt.Sprintf("%d tables available", len(t))
+		}
+	case "list_detections":
+		if d, ok := m["detections"].([]any); ok {
+			return fmt.Sprintf("%d detection rules", len(d))
 		}
 	case "get_table_schema":
 		if c, ok := m["columns"].([]any); ok {

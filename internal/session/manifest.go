@@ -45,6 +45,7 @@ type Manifest struct {
 	CoverageGaps       []Gap                    `json:"coverage_gaps"`
 	AgentSummary       string                   `json:"agent_summary,omitempty"`
 	ShipResults        []ShipRecord             `json:"ship_results"`
+	DetectionResults   []DetectionResult        `json:"detection_results"`
 }
 
 // TimeColumnFor returns the table's time column, defaulting sensibly when the
@@ -164,6 +165,7 @@ func (s *Session) BuildManifest(cat *schema.Catalog, now time.Time) Manifest {
 		RunID: runID, SessionID: s.ID, GeneratedAt: now.UTC(), Scenario: s.Title, Settings: s.Settings,
 		Plan: s.Plan, Tables: map[string]ManifestTable{}, AttackTimeline: s.Timeline(cat),
 		CoverageGaps: append([]Gap{}, s.Gaps...), ShipResults: append([]ShipRecord{}, s.Ships...),
+		DetectionResults: append([]DetectionResult{}, s.Detections...),
 	}
 	if m.AttackTimeline == nil {
 		m.AttackTimeline = []TimelineEvent{}

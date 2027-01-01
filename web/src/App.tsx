@@ -23,7 +23,7 @@ interface IHeaderProps {
 }
 
 function Header({ config, schema, onRefreshSchema, refreshing }: IHeaderProps) {
-  const schemaLabel = schema?.loaded ? `${schema.tables.length} tables · ${schema.source}` : "no schema";
+  const schemaLabel = schema?.loaded ? `${schema.tables.length} tables · ${schema.rules} rules · ${schema.source}` : "no schema";
   return (
     <header className="topbar">
       <div className="pills">
@@ -253,6 +253,7 @@ export function App() {
               gaps={gaps}
               finalized={finalized}
               ships={view.ships}
+              detections={view.detections}
               shipProgress={live.ship}
               fpConfigured={config?.fp_configured ?? false}
               fpBaseUrl={config?.fp_base_url ?? ""}

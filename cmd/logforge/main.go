@@ -24,6 +24,7 @@ import (
 	"github.com/riccithesecond/logforge/internal/agent"
 	"github.com/riccithesecond/logforge/internal/cmdb"
 	"github.com/riccithesecond/logforge/internal/config"
+	"github.com/riccithesecond/logforge/internal/detection"
 	"github.com/riccithesecond/logforge/internal/fpclient"
 	"github.com/riccithesecond/logforge/internal/scenario"
 	"github.com/riccithesecond/logforge/internal/schema"
@@ -63,6 +64,7 @@ func run(envFile string, lg *slog.Logger) error {
 	if c := schemas.Current(); c != nil {
 		lg.Info("schema cache loaded", "tables", len(c.Tables), "fetched_at", c.FetchedAt)
 	}
+	rules := detection.NewStore(filepath.Join(cfg.DataDir, "detections-cache.json"))
 	store, err := session.OpenStore(filepath.Join(cfg.DataDir, "sessions"), lg)
 	if err != nil {
 		return fmt.Errorf("opening session store: %w", err)
@@ -82,6 +84,7 @@ func run(envFile string, lg *slog.Logger) error {
 	}, agent.Deps{
 		Client:  client,
 		Catalog: schemas.Current,
+		Rules:   rules.Current,
 		CMDB:    func() (*cmdb.Resolver, *cmdb.Summary) { return cm.Resolver, cm.Summary },
 		Save:    store.SaveLocked,
 		Log:     lg,
@@ -96,7 +99,7 @@ func run(envFile string, lg *slog.Logger) error {
 	}
 
 	srv := server.New(server.Options{
-		Config: cfg, Logger: lg, Store: store, Schemas: schemas, FP: fp, Runner: runner,
+		Config: cfg, Logger: lg, Store: store, Schemas: schemas, Rules: rules, FP: fp, Runner: runner,
 		Scenarios: scenario.Library{Dir: cfg.ScenarioDir}, CMDB: cmdbState, Web: ui,
 	})
 
@@ -133,6 +136,27 @@ func run(envFile string, lg *slog.Logger) error {
 				lg.Warn("schema cache write failed", "err", err)
 			}
 			lg.Info("schema loaded from fried-plantains", "tables", len(tables))
+		}()
+	}
+
+	if fp.Configured() {
+		go func() {
+			rctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+			defer cancel()
+			list, err := fp.FetchDetections(rctx)
+			if err != nil {
+				lg.Warn("initial detection rule refresh failed; using cache if present", "err", err)
+				return
+			}
+			idx, err := detection.Index(list)
+			if err != nil {
+				lg.Warn("detection rule list rejected", "err", err)
+				return
+			}
+			if err := rules.Replace(idx, time.Now()); err != nil {
+				lg.Warn("detection rule cache write failed", "err", err)
+			}
+			lg.Info("detection rules loaded from fried-plantains", "rules", len(idx))
 		}()
 	}
 

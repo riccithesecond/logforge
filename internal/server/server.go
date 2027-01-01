@@ -23,6 +23,7 @@ import (
 	"github.com/riccithesecond/logforge/internal/agent"
 	"github.com/riccithesecond/logforge/internal/cmdb"
 	"github.com/riccithesecond/logforge/internal/config"
+	"github.com/riccithesecond/logforge/internal/detection"
 	"github.com/riccithesecond/logforge/internal/fpclient"
 	"github.com/riccithesecond/logforge/internal/output"
 	"github.com/riccithesecond/logforge/internal/scenario"
@@ -52,6 +53,8 @@ type Shipper interface {
 	Login(ctx context.Context) error
 	FetchSchema(ctx context.Context) ([]byte, error)
 	Upload(ctx context.Context, table, filename string, payload []byte) (*fpclient.IngestResult, error)
+	FetchDetections(ctx context.Context) ([]detection.Rule, error)
+	TestDetection(ctx context.Context, id string) (int, error)
 }
 
 // CMDBState is the loaded CMDB (or why it is missing).
@@ -68,6 +71,7 @@ type Server struct {
 	log       *slog.Logger
 	store     *session.Store
 	schemas   *schema.Store
+	rules     *detection.Store
 	fp        Shipper
 	runner    TurnRunner
 	scenarios scenario.Library
@@ -78,6 +82,7 @@ type Server struct {
 
 	mu      sync.Mutex
 	running map[string]context.CancelFunc
+	fpBusy  map[string]bool // sessions with a ship or detection test in flight
 	wg      sync.WaitGroup
 }
 
@@ -86,6 +91,7 @@ type Options struct {
 	Logger    *slog.Logger
 	Store     *session.Store
 	Schemas   *schema.Store
+	Rules     *detection.Store // nil means an uncached, empty store
 	FP        Shipper
 	Runner    TurnRunner
 	Scenarios scenario.Library
@@ -98,7 +104,10 @@ func New(o Options) *Server {
 	if o.Now == nil {
 		o.Now = time.Now
 	}
-	return &Server{cfg: o.Config, log: o.Logger, store: o.Store, schemas: o.Schemas, fp: o.FP, runner: o.Runner,
+	if o.Rules == nil {
+		o.Rules = detection.NewStore("")
+	}
+	return &Server{cfg: o.Config, log: o.Logger, store: o.Store, schemas: o.Schemas, rules: o.Rules, fpBusy: map[string]bool{}, fp: o.FP, runner: o.Runner,
 		scenarios: o.Scenarios, cmdb: o.CMDB, web: o.Web, hub: newHub(), now: o.Now, running: map[string]context.CancelFunc{}}
 }
 
@@ -124,6 +133,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/sessions/{id}/manifest", s.handleManifest)
 	mux.HandleFunc("GET /api/sessions/{id}/download", s.handleDownload)
 	mux.HandleFunc("POST /api/sessions/{id}/ship", s.handleShip)
+	mux.HandleFunc("POST /api/sessions/{id}/verify", s.handleVerify)
 	mux.HandleFunc("POST /api/sessions/{id}/reanchor", s.handleReanchor)
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) { writeErr(w, http.StatusNotFound, "not found") })
 	mux.HandleFunc("/", s.handleStatic)
@@ -220,14 +230,14 @@ type tableBrief struct {
 func (s *Server) schemaView() map[string]any {
 	cat := s.schemas.Current()
 	if cat == nil {
-		return map[string]any{"loaded": false, "tables": []tableBrief{}}
+		return map[string]any{"loaded": false, "tables": []tableBrief{}, "rules": len(s.rules.Current().IDs())}
 	}
 	var tables []tableBrief
 	for _, n := range cat.Names() {
 		t := cat.Tables[n]
 		tables = append(tables, tableBrief{n, t.Description, t.EffectiveTimeColumn(), t.EventField(), len(t.Columns), len(t.ActionTypes), t.RowCount})
 	}
-	return map[string]any{"loaded": true, "source": cat.Source, "fetched_at": cat.FetchedAt, "tables": tables}
+	return map[string]any{"loaded": true, "source": cat.Source, "fetched_at": cat.FetchedAt, "tables": tables, "rules": len(s.rules.Current().IDs())}
 }
 
 func (s *Server) handleSchema(w http.ResponseWriter, _ *http.Request) {
@@ -257,6 +267,10 @@ func (s *Server) handleSchemaRefresh(w http.ResponseWriter, r *http.Request) {
 		s.log.Warn("schema cache write failed", "err", err)
 	}
 	s.log.Info("schema refreshed", "tables", len(tables))
+	if err := s.refreshRules(ctx); err != nil {
+		// The schema alone is still useful; the UI shows the rule count.
+		s.log.Warn("detection rule refresh failed", "err", err)
+	}
 	writeJSON(w, 200, s.schemaView())
 }
 

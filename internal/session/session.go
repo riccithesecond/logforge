@@ -161,6 +161,23 @@ type ShipRecord struct {
 	At      time.Time `json:"at"`
 }
 
+// DetectionResult is the outcome of one detection the plan expects to fire.
+type DetectionResult struct {
+	RuleID   string   `json:"rule_id,omitempty"` // empty when the plan names no rule
+	Name     string   `json:"name"`
+	Severity string   `json:"severity,omitempty"`
+	Disabled bool     `json:"disabled,omitempty"`
+	Steps    []string `json:"steps"`
+	Tables   []string `json:"tables,omitempty"`
+	Status   string   `json:"status"` // see internal/detection
+	Matches  int      `json:"matches"`
+	// Baseline is the match count just before the last ship; nil if unknown.
+	Baseline  *int       `json:"baseline,omitempty"`
+	QueryHash string     `json:"query_hash,omitempty"`
+	Detail    string     `json:"detail,omitempty"`
+	TestedAt  *time.Time `json:"tested_at,omitempty"`
+}
+
 type Usage struct {
 	InputTokens         int64 `json:"input_tokens"`
 	OutputTokens        int64 `json:"output_tokens"`
@@ -195,7 +212,9 @@ type Session struct {
 	// ("add more noise") can finalize again while a no-op re-finalize is refused.
 	Dirty bool         `json:"dirty"`
 	Ships []ShipRecord `json:"ships"`
-	Usage Usage        `json:"usage"`
+	// Detections holds the latest result per expected detection.
+	Detections []DetectionResult `json:"detections,omitempty"`
+	Usage      Usage             `json:"usage"`
 }
 
 func New(title string, s Settings, now time.Time) *Session {
@@ -286,21 +305,22 @@ func (s *Session) Summarize() Summary {
 // raw history (which holds thinking signatures and is large) and row data
 // (paged separately).
 type View struct {
-	ID         string        `json:"id"`
-	Title      string        `json:"title"`
-	Status     string        `json:"status"`
-	LastError  string        `json:"last_error,omitempty"`
-	CreatedAt  time.Time     `json:"created_at"`
-	UpdatedAt  time.Time     `json:"updated_at"`
-	Settings   Settings      `json:"settings"`
-	Transcript []Entry       `json:"transcript"`
-	Counts     []TableCount  `json:"counts"`
-	Plan       *Plan         `json:"plan"`
-	Gaps       []Gap         `json:"gaps"`
-	Final      *Finalization `json:"finalized"`
-	Ships      []ShipRecord  `json:"ships"`
-	Usage      Usage         `json:"usage"`
-	Turns      int           `json:"turns"`
+	ID         string            `json:"id"`
+	Title      string            `json:"title"`
+	Status     string            `json:"status"`
+	LastError  string            `json:"last_error,omitempty"`
+	CreatedAt  time.Time         `json:"created_at"`
+	UpdatedAt  time.Time         `json:"updated_at"`
+	Settings   Settings          `json:"settings"`
+	Transcript []Entry           `json:"transcript"`
+	Counts     []TableCount      `json:"counts"`
+	Plan       *Plan             `json:"plan"`
+	Gaps       []Gap             `json:"gaps"`
+	Final      *Finalization     `json:"finalized"`
+	Ships      []ShipRecord      `json:"ships"`
+	Detections []DetectionResult `json:"detections"`
+	Usage      Usage             `json:"usage"`
+	Turns      int               `json:"turns"`
 }
 
 func (s *Session) View() View {
@@ -309,7 +329,7 @@ func (s *Session) View() View {
 	v := View{ID: s.ID, Title: s.Title, Status: s.Status, LastError: s.LastError, CreatedAt: s.CreatedAt,
 		UpdatedAt: s.UpdatedAt, Settings: s.Settings, Transcript: append([]Entry(nil), s.Transcript...),
 		Counts: s.Counts(), Plan: s.Plan, Gaps: append([]Gap(nil), s.Gaps...), Final: s.Final,
-		Ships: append([]ShipRecord(nil), s.Ships...), Usage: s.Usage, Turns: len(s.History)}
+		Ships: append([]ShipRecord(nil), s.Ships...), Detections: append([]DetectionResult{}, s.Detections...), Usage: s.Usage, Turns: len(s.History)}
 	if v.Transcript == nil {
 		v.Transcript = []Entry{}
 	}

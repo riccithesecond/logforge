@@ -1,13 +1,15 @@
 import { useState } from "react";
 import { ApiError, api } from "../api/client";
-import type { IFinding, IShipRecord, IShipResult, ITableCount } from "../api/types";
+import type { IDetectionResult, IFinding, IShipRecord, IShipResult, ITableCount } from "../api/types";
 import type { IShipProgress } from "../state/live";
 import { fmtNum, fmtRelative } from "../lib/format";
+import { DetectionResults } from "./DetectionResults";
 
 export interface IShipPanelProps {
   sessionId: string;
   counts: ITableCount[];
   history: IShipRecord[];
+  detections: IDetectionResult[];
   progress: Record<string, IShipProgress>;
   fpConfigured: boolean;
   fpBaseUrl: string;
@@ -24,7 +26,7 @@ function isFlaggedPayload(p: unknown): p is { results: IShipResult[] } {
   return typeof p === "object" && p !== null && Array.isArray((p as { results?: unknown }).results);
 }
 
-export function ShipPanel({ sessionId, counts, history, progress, fpConfigured, fpBaseUrl, running, onChanged }: IShipPanelProps) {
+export function ShipPanel({ sessionId, counts, history, detections, progress, fpConfigured, fpBaseUrl, running, onChanged }: IShipPanelProps) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [flagged, setFlagged] = useState<IFlagged[]>([]);
@@ -53,6 +55,19 @@ export function ShipPanel({ sessionId, counts, history, progress, fpConfigured, 
       } else {
         setMsg(e instanceof Error ? e.message : "ship failed");
       }
+    } finally {
+      setBusy(false);
+      onChanged();
+    }
+  };
+
+  const retest = async () => {
+    setBusy(true);
+    setMsg(null);
+    try {
+      await api.verify(sessionId);
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : "detection test failed");
     } finally {
       setBusy(false);
       onChanged();
@@ -140,6 +155,7 @@ export function ShipPanel({ sessionId, counts, history, progress, fpConfigured, 
           </div>
         )}
       </section>
+      <DetectionResults results={detections} busy={busy} canTest={!disabled && history.some((h) => h.ok)} onTest={() => void retest()} />
       <section className="card">
         <header className="card-head">
           <h3>Re-anchor timeline</h3>

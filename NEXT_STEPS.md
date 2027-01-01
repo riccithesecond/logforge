@@ -8,18 +8,20 @@ pass; the items below are what is still open, roughly in order.
       responses. Needs credentials on this machine: `ant auth login`
       (Windows: `ant.exe` from github.com/anthropics/anthropic-cli/releases)
       or `ANTHROPIC_API_KEY`. Then run one small scenario end to end.
-- [ ] **Real ship to fried-plantains.** Only tested against a fake server.
+- [ ] **Real ship to fried-plantains.** One two-row table shipped to a
+      scratch copy on 2026-12-31; not yet with a Claude-generated session.
       fried-plantains side is confirmed: `POST /api/v1/ingest/upload?table=<T>&source=mde_native`
       with an `.ndjson.gz` body works for Sentinel tables; max upload 500 MB;
-      gzip detected by magic bytes. After shipping, call
-      `POST /api/v1/detections/{id}/test` and check the manifest's expected rules fire.
+      gzip detected by magic bytes. Check
+      that the Ship tab's expected detections match what fried-plantains shows.
 - [ ] Run the Go tests with the race detector (`go test -race ./...`).
 
 ## 2. Hardening
 - [ ] Upgrade Go to >= 1.26.12 — govulncheck reports 23 standard-library
       findings on 1.26.4.
-- [ ] Check expected-detection IDs against the live rule list
-      (`GET /api/v1/detections/`) instead of trusting the model's plan.
+- [x] Check expected-detection IDs against the live rule list, and test them
+      after each ship (`internal/server/verify.go`). Checked on
+      2026-12-31 against a scratch fried-plantains with hand-written rows.
 - [ ] Remember `LOGFORGE_EFFORT` (not `CLAUDE_EFFORT`, which this machine
       already sets to `medium`).
 
@@ -37,4 +39,3 @@ fixtures, a harness (`backend/engine/detection_validator.py`) and a report
 
 ## Optional
 - [ ] Parquet output (dropped in the rebuild; fried-plantains converts NDJSON on ingest).
-- [ ] First git commit — `git init` was run, nothing committed yet.

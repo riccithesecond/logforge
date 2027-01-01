@@ -6,11 +6,13 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"time"
 
 	"github.com/riccithesecond/logforge/internal/cmdb"
+	"github.com/riccithesecond/logforge/internal/detection"
 	"github.com/riccithesecond/logforge/internal/jsonschema"
 	"github.com/riccithesecond/logforge/internal/output"
 	"github.com/riccithesecond/logforge/internal/schema"
@@ -30,7 +32,8 @@ const (
 // so they read and write sess directly.
 type Env struct {
 	Catalog   *schema.Catalog
-	Resolver  *cmdb.Resolver // nil when no CMDB is loaded
+	Rules     *detection.Catalog // nil when no rule list is loaded
+	Resolver  *cmdb.Resolver     // nil when no CMDB is loaded
 	Session   *session.Session
 	Now       time.Time
 	OutputDir string
@@ -112,6 +115,12 @@ func Toolset() []Tool {
 			Handler:     toolGetTableSchema,
 		},
 		{
+			Name:        "list_detections",
+			Description: "List the detection rules that exist in fried-plantains: id, name, description, severity, whether enabled, ATT&CK tags and the tables each reads. Pass the tables you plan to use to get only rules that read them, or an empty array for all. Call before plan_scenario, because expected_detections may only name rule ids listed here.",
+			Schema:      obj(map[string]any{"table_names": strArr("Exact table names to filter by; empty array for every rule")}, "table_names"),
+			Handler:     toolListDetections,
+		},
+		{
 			Name:        "find_users",
 			Description: "Search the CMDB directory by username, display name, title, department or cloud provider (\"cfo\", \"finance\", \"aws\", \"vip\"). An empty query lists everyone. Returns brief entries; call resolve_user for field values.",
 			Schema:      obj(map[string]any{"query": str("Case-insensitive search text; empty string lists all users")}, "query"),
@@ -155,7 +164,7 @@ func Toolset() []Tool {
 						"target":              nullableStr("Target user, host or resource"),
 						"tables":              strArr("Tables that should capture this step (may be empty if none can: then report_gap)"),
 						"offset_minutes":      map[string]any{"type": "integer", "description": "Minutes after attack start"},
-						"expected_detections": strArr("Detections this step should trigger: fried-plantains rule ids/names or plain-language detection logic"),
+						"expected_detections": strArr("Detections this step should trigger: rule ids from list_detections, or plain-language detection logic when no rule covers the step. Unknown ids are rejected."),
 					}, "step_id", "description", "mitre_technique", "mitre_tactic", "actor", "target", "tables", "offset_minutes", "expected_detections"),
 				},
 			}, "name", "summary", "mitre_techniques", "attack_start", "steps"),
@@ -495,13 +504,81 @@ func toolPlanScenario(e *Env, in map[string]any) (any, error) {
 		}
 		p.Steps = append(p.Steps, st)
 	}
+	unchecked, err := e.checkRuleIDs(p)
+	if err != nil {
+		return nil, err
+	}
 	e.Session.Plan = p
 	res := map[string]any{"recorded": true, "steps": len(p.Steps)}
+	if unchecked {
+		res["detections_note"] = "no rule list is loaded, so the rule ids could not be checked"
+	}
 	if len(unknownTables) > 0 {
 		sort.Strings(unknownTables)
 		res["warning"] = "these planned tables are not registered and need report_gap (or a registered substitute): " + strings.Join(unknownTables, ", ")
 	}
 	return res, nil
+}
+
+// checkRuleIDs rejects rule ids fried-plantains does not have. unchecked is
+// true when ids are present but there is no rule list to check them against.
+func (e *Env) checkRuleIDs(p *session.Plan) (unchecked bool, err error) {
+	var unknown []string
+	for _, st := range p.Steps {
+		for _, text := range st.ExpectedDetections {
+			for _, id := range detection.Mentions(text) {
+				if e.Rules == nil {
+					return true, nil
+				}
+				if _, ok := e.Rules.Rules[id]; !ok {
+					unknown = append(unknown, id)
+				}
+			}
+		}
+	}
+	if len(unknown) > 0 {
+		sort.Strings(unknown)
+		return false, fmt.Errorf("fried-plantains has no such detection rules: %s; choose from list_detections, or describe the logic in words when no rule covers the step", strings.Join(slices.Compact(unknown), ", "))
+	}
+	return false, nil
+}
+
+// toolListDetections leaves out the query on purpose: rows written to satisfy
+// a known query would make the rule fire without showing that it detects the
+// behaviour.
+func toolListDetections(e *Env, in map[string]any) (any, error) {
+	if e.Rules == nil {
+		return nil, errors.New("no detection rule list is loaded (fried-plantains must be reachable once); describe expected detections in words instead of rule ids")
+	}
+	want := sliceArg(in, "table_names")
+	for _, n := range want {
+		if _, err := e.table(n); err != nil {
+			return nil, err
+		}
+	}
+	type item struct {
+		ID          string   `json:"id"`
+		Name        string   `json:"name"`
+		Description string   `json:"description"`
+		Severity    string   `json:"severity"`
+		Enabled     bool     `json:"enabled"`
+		Tags        []string `json:"tags"`
+		Tables      []string `json:"tables"`
+	}
+	out := []item{}
+	for _, id := range e.Rules.IDs() {
+		r := e.Rules.Rules[id]
+		tables := r.Tables(e.Catalog.Names())
+		if len(want) > 0 && !slices.ContainsFunc(tables, func(t string) bool { return slices.Contains(want, t) }) {
+			continue
+		}
+		desc := strings.Join(strings.Fields(r.Description), " ")
+		if len(want) == 0 {
+			desc = truncate(desc, 160)
+		}
+		out = append(out, item{r.ID, r.Name, desc, r.Severity, r.Enabled, r.Tags, tables})
+	}
+	return map[string]any{"detections": out, "rules_source": e.Rules.Source, "rules_fetched_at": e.Rules.FetchedAt}, nil
 }
 
 func toolAddLogRows(e *Env, in map[string]any) (any, error) {

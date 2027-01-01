@@ -54,6 +54,11 @@ func (s *Server) handleShip(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, err.Error())
 		return
 	}
+	if !s.beginFP(sess.ID) {
+		writeErr(w, http.StatusConflict, "a ship or detection test is already running for this session")
+		return
+	}
+	defer s.endFP(sess.ID)
 	for _, t := range body.Tables {
 		if !validTable(w, t) {
 			return
@@ -127,6 +132,25 @@ func (s *Server) handleShip(w http.ResponseWriter, r *http.Request) {
 	// not be abandoned half-way because the browser navigated.
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer cancel()
+
+	// Count what the expected rules match before uploading: only a rise can be
+	// credited to this ship.
+	sess.Lock()
+	hasPlan := sess.Plan != nil
+	sess.Unlock()
+	var detections []session.DetectionResult
+	if hasPlan {
+		rules := s.currentRules(ctx)
+		sess.Lock()
+		detections = expectedDetections(sess.Plan, rules, cat)
+		sess.Unlock()
+		shipping := map[string]bool{}
+		for _, j := range jobs {
+			shipping[j.table] = true
+		}
+		s.measureBaselines(ctx, detections, shipping)
+	}
+
 	var results []shipResult
 	for _, j := range jobs {
 		res := shipResult{Table: j.table, Rows: len(j.rows), OK: true}
@@ -160,9 +184,23 @@ func (s *Server) handleShip(w http.ResponseWriter, r *http.Request) {
 		results = append(results, res)
 	}
 
+	stored := map[string]bool{}
+	for _, r := range results {
+		if r.Written > 0 {
+			stored[r.Table] = true
+		}
+	}
+	if len(stored) > 0 {
+		s.evaluate(ctx, detections, stored)
+	}
+
 	sess.Lock()
 	for _, r := range results {
 		sess.Ships = append(sess.Ships, session.ShipRecord{Table: r.Table, Rows: r.Rows, Written: r.Written, OK: r.OK, Error: r.Error, At: s.now().UTC()})
+	}
+	if len(stored) > 0 {
+		explainMisses(detections, sess, cat, s.now())
+		sess.Detections = mergeDetections(detections, sess.Detections)
 	}
 	sess.Touch(s.now())
 	_ = s.store.SaveLocked(sess)

@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/riccithesecond/logforge/internal/detection"
 	"github.com/riccithesecond/logforge/internal/session"
 )
 
@@ -209,5 +210,35 @@ func TestBuildUserTurnKeepsDataInTags(t *testing.T) {
 	}
 	if strings.Contains(SystemPrompt, "2026") {
 		t.Error("system prompt must not contain dates (cache stability)")
+	}
+}
+
+func TestPlanRejectsUnknownRuleIDs(t *testing.T) {
+	env := newEnv(t, 60)
+	in := json.RawMessage(plan(t)) // names FP-0001
+	if res, isErr := call(t, env, "plan_scenario", in); isErr || res["detections_note"] == nil {
+		t.Errorf("without a rule list the plan is kept and flagged: %v", res)
+	}
+	if _, isErr := call(t, env, "list_detections", map[string]any{"table_names": []string{}}); !isErr {
+		t.Error("list_detections needs a rule list")
+	}
+	env.Session.Plan = nil
+	env.Rules = &detection.Catalog{Rules: map[string]*detection.Rule{
+		"SYN-0001": {ID: "SYN-0001", Name: "ps", Query: "DeviceProcessEvents | where SecretMarker"},
+		"SYN-0002": {ID: "SYN-0002", Name: "aws", Query: "AWSCloudTrail"},
+	}}
+	res, isErr := call(t, env, "plan_scenario", in)
+	if !isErr || !strings.Contains(fmt.Sprint(res["error"]), "FP-0001") || env.Session.Plan != nil {
+		t.Errorf("unknown id must be rejected and leave no plan: %v", res)
+	}
+	if _, isErr := call(t, env, "plan_scenario", json.RawMessage(strings.Replace(plan(t), "FP-0001", "SYN-0001", 1))); isErr {
+		t.Error("known id rejected")
+	}
+	res, isErr = call(t, env, "list_detections", map[string]any{"table_names": []string{"DeviceProcessEvents"}})
+	if isErr || len(res["detections"].([]any)) != 1 {
+		t.Fatalf("filter: %v", res)
+	}
+	if strings.Contains(fmt.Sprint(res), "SecretMarker") {
+		t.Error("rule queries must not reach the model")
 	}
 }

@@ -159,7 +159,7 @@ describe("ShipPanel", () => {
       },
     }));
     const onChanged = vi.fn();
-    render(<ShipPanel sessionId="abc" counts={counts} history={[]} progress={{}} fpConfigured={true} fpBaseUrl="http://127.0.0.1:8000" running={false} onChanged={onChanged} />);
+    render(<ShipPanel sessionId="abc" counts={counts} history={[]} detections={[]} progress={{}} fpConfigured={true} fpBaseUrl="http://127.0.0.1:8000" running={false} onChanged={onChanged} />);
     await userEvent.click(screen.getByRole("button", { name: "Ship all tables" }));
     await screen.findByText("${jndi:ldap://x}");
     expect(screen.getByText(/injection-like/)).toBeInTheDocument();
@@ -168,7 +168,7 @@ describe("ShipPanel", () => {
 
   it("sends the override flag and reports success", async () => {
     const fetchFn = mockFetch(() => ({ status: 200, body: { results: [{ table: "AWSCloudTrail", rows: 10, written: 10, ok: true }] } }));
-    render(<ShipPanel sessionId="abc" counts={counts} history={[]} progress={{}} fpConfigured={true} fpBaseUrl="x" running={false} onChanged={() => undefined} />);
+    render(<ShipPanel sessionId="abc" counts={counts} history={[]} detections={[]} progress={{}} fpConfigured={true} fpBaseUrl="x" running={false} onChanged={() => undefined} />);
     await userEvent.click(screen.getByRole("checkbox"));
     await userEvent.click(screen.getByRole("button", { name: "ship" }));
     await waitFor(() => expect(screen.getByText(/Shipped AWSCloudTrail \(10\)/)).toBeInTheDocument());
@@ -178,8 +178,41 @@ describe("ShipPanel", () => {
   });
 
   it("disables shipping when fried-plantains is not configured", () => {
-    render(<ShipPanel sessionId="abc" counts={counts} history={[]} progress={{}} fpConfigured={false} fpBaseUrl="" running={false} onChanged={() => undefined} />);
+    render(<ShipPanel sessionId="abc" counts={counts} history={[]} detections={[]} progress={{}} fpConfigured={false} fpBaseUrl="" running={false} onChanged={() => undefined} />);
     expect(screen.getByRole("button", { name: "Ship all tables" })).toBeDisabled();
+  });
+});
+
+describe("DetectionResults", () => {
+  const shipped = [{ table: "AWSCloudTrail", rows: 10, written: 10, ok: true, at: "2026-12-31T10:00:00Z" }];
+
+  it("shows each verdict with its reason and re-tests on request", async () => {
+    const fetchFn = mockFetch(() => ({ status: 200, body: {} }));
+    const onChanged = vi.fn();
+    render(
+      <ShipPanel
+        sessionId="abc"
+        counts={[]}
+        history={shipped}
+        detections={[
+          { rule_id: "SYN-0001", name: "Encoded <b>PowerShell</b>", steps: ["1"], status: "fired", matches: 2, baseline: 0 },
+          { rule_id: "SYN-0002", name: "IAM user", steps: ["2"], status: "missed", matches: 0, baseline: 0, detail: "the rows were stored but the rule did not match them" },
+          { name: "odd consent grant", steps: ["3"], status: "no_rule", matches: 0 },
+        ]}
+        progress={{}}
+        fpConfigured={true}
+        fpBaseUrl="x"
+        running={false}
+        onChanged={onChanged}
+      />,
+    );
+    expect(screen.getByText("1 of 2 fired")).toBeInTheDocument();
+    expect(screen.getByText("Encoded <b>PowerShell</b>")).toBeInTheDocument();
+    expect(screen.getByText(/did not match them/)).toBeInTheDocument();
+    expect(screen.getByText("no rule")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Re-test rules" }));
+    await waitFor(() => expect(onChanged).toHaveBeenCalled());
+    expect(String(fetchFn.mock.calls[0]?.[0])).toBe("/api/sessions/abc/verify");
   });
 });
 

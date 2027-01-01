@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
-import type { IFinalization, IGap, IManifest, IPlan, IShipRecord, ITableCount, ITimelineEvent } from "../api/types";
+import type { IDetectionResult, IFinalization, IGap, IManifest, IPlan, IShipRecord, ITableCount, ITimelineEvent } from "../api/types";
 import type { IShipProgress } from "../state/live";
 import { fmtTime } from "../lib/format";
 import { Overview } from "./Overview";
@@ -16,6 +16,7 @@ export interface ILedgerProps {
   gaps: IGap[];
   finalized: IFinalization | null;
   ships: IShipRecord[];
+  detections: IDetectionResult[];
   shipProgress: Record<string, IShipProgress>;
   fpConfigured: boolean;
   fpBaseUrl: string;
@@ -139,6 +140,7 @@ export function Ledger(props: ILedgerProps) {
             sessionId={props.sessionId}
             counts={props.counts}
             history={props.ships}
+            detections={props.detections}
             progress={props.shipProgress}
             fpConfigured={props.fpConfigured}
             fpBaseUrl={props.fpBaseUrl}

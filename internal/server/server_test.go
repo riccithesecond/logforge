@@ -18,6 +18,7 @@ import (
 
 	"github.com/riccithesecond/logforge/internal/agent"
 	"github.com/riccithesecond/logforge/internal/config"
+	"github.com/riccithesecond/logforge/internal/detection"
 	"github.com/riccithesecond/logforge/internal/fpclient"
 	"github.com/riccithesecond/logforge/internal/scenario"
 	"github.com/riccithesecond/logforge/internal/schema"
@@ -61,6 +62,18 @@ type fakeShipper struct {
 	mu      sync.Mutex
 	uploads map[string]int
 	fail429 bool
+	rules   []detection.Rule
+	// matches answers TestDetection; uploaded is true once anything was stored.
+	matches func(id string, uploaded bool) (int, error)
+	tested  []string
+}
+
+func (f *fakeShipper) FetchDetections(context.Context) ([]detection.Rule, error) { return f.rules, nil }
+func (f *fakeShipper) TestDetection(_ context.Context, id string) (int, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.tested = append(f.tested, id)
+	return f.matches(id, len(f.uploads) > 0)
 }
 
 func (f *fakeShipper) Configured() bool            { return true }

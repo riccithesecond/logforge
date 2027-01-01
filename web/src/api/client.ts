@@ -82,6 +82,7 @@ export const api = {
   manifest: (id: string) => request<IManifest>("GET", `${sid(id)}/manifest`),
   ship: (id: string, body: { tables: string[]; skip_injection_scan?: boolean; allow_unvalidated?: boolean }) =>
     request<{ results: IShipResult[] }>("POST", `${sid(id)}/ship`, body),
+  verify: (id: string) => request<ISessionView>("POST", `${sid(id)}/verify`, {}),
   reanchor: (id: string, minutesAgo: number) => request<ISessionView>("POST", `${sid(id)}/reanchor`, { minutes_ago: minutesAgo }),
 
   downloadTableUrl: (id: string, table: string): string => `${sid(id)}/download?table=${encodeURIComponent(table)}`,

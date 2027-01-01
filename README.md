@@ -62,9 +62,25 @@ powershell -File scripts/dev.ps1        # Go API on :8787, Vite on http://localh
 2. While Claude works, you see live reasoning summaries, each tool call with its status, row counts per table, the plan, the gaps and any validation errors.
 3. Send follow-ups in the same session, e.g. "add more noise", "make the attacker use a VPN" or "move this to GCP". Claude changes only the affected rows and validates again.
 4. Review the result in the right-hand pane. **Crucible** has counts, plan and gaps. **Rows** is a preview grid per table that you can filter to BAU or malicious. **Timeline** and **Manifest** show the attack and the run record.
-5. **Ship** uploads per table or all at once. You can also download `.ndjson.gz` per table and `manifest.json`.
+5. **Ship** uploads per table or all at once, then runs the rules the plan expects and shows which fired (see below). You can also download `.ndjson.gz` per table and `manifest.json`.
 
 Sessions persist in `data/sessions/` (gitignored) and can be resumed at any time.
+
+### Did the detections fire?
+
+Claude can only plan rule IDs that exist in fried-plantains (`list_detections`); `plan_scenario` rejects unknown ones. It sees each rule's description but not its query, so the rows are not written to fit the rule.
+
+Each ship counts a rule's matches before and after the upload, because fried-plantains tests a rule against everything it has stored, not just this run.
+
+| Result | Meaning |
+|---|---|
+| fired | Matches rose after the ship |
+| missed | No matches. The likeliest reason is shown: no malicious rows, not shipped, dropped at ingest, older than an hour, or the rule itself |
+| inconclusive | Matches, but they were already there or the earlier count is unknown |
+| not tested | No table the rule reads was shipped |
+| no rule | The plan describes logic no rule was named for |
+
+**Re-test rules** runs them again without shipping. If a rule's query changed since the ship, its earlier count no longer applies and any match is inconclusive. Results are also in `manifest.json` under `detection_results`.
 
 ### Settings per session
 
@@ -122,6 +138,7 @@ cmd/logforge/            entrypoint: config, wiring, graceful shutdown
 internal/agent/          Claude agent loop, tool definitions + handlers, system prompt
 internal/config/         .env + environment loading and validation
 internal/cmdb/           CMDB model, validation, identity resolver
+internal/detection/      fried-plantains rule list, disk cache, fired/missed verdicts
 internal/schema/         fried-plantains schema catalogue, disk cache, row validator
 internal/jsonschema/     strict-schema subset validator for tool inputs
 internal/session/        session model, JSON store, manifest, timeline, re-anchor
@@ -138,5 +155,5 @@ scripts/                 build / dev / test (PowerShell)
 ## Known limitations
 
 - Output is NDJSON.gz. Parquet conversion happens in fried-plantains on ingest.
-- Expected detections come from Claude's plan. logforge does not yet read the fried-plantains rule list to check that the rule IDs exist.
+- Detection results compare match counts. A rule that caps or aggregates its output (`top`, `summarize`) can match new rows without its count rising, which shows as inconclusive, and other data ingested during a ship can raise a count.
 - One generation turn per session at a time. You can draft a follow-up while a turn runs, but it sends only after the turn ends.
