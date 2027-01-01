@@ -1,0 +1,18 @@
+#!/bin/sh
+# Blocks commits that contain a .env file or an API key.
+# Enable once per clone: git config core.hooksPath scripts/hooks
+if git diff --cached --name-only --diff-filter=d | grep -E '(^|/)\.env($|\.)' | grep -qv '\.env\.example$'; then
+  echo "Blocked: a .env file is staged." >&2
+  exit 1
+fi
+added=$(git diff --cached -U0 --diff-filter=d | grep '^+')
+for k in "$DEEPSEEK_API_KEY" "$ANTHROPIC_API_KEY"; do
+  if [ -n "$k" ] && printf '%s' "$added" | grep -qF -- "$k"; then
+    echo "Blocked: staged changes contain an API key from your environment." >&2
+    exit 1
+  fi
+done
+if printf '%s' "$added" | grep -qE 'sk-(ant-)?[A-Za-z0-9_-]{24,}'; then
+  echo "Blocked: staged changes contain something shaped like an API key." >&2
+  exit 1
+fi

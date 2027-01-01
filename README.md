@@ -39,6 +39,8 @@ copy cmdb\environment.example.json cmdb\environment.json   # then describe your 
 
 `cmdb/environment.json` is gitignored. Until it exists, logforge runs on the example CMDB ("Plantain Holdings") and says so in the UI.
 
+Once per clone, run `git config core.hooksPath scripts/hooks`. The pre-commit hook blocks `.env` files and API keys.
+
 ## Run
 
 **Single binary with the UI embedded:**
@@ -47,6 +49,8 @@ copy cmdb\environment.example.json cmdb\environment.json   # then describe your 
 powershell -File scripts/build.ps1     # npm ci + vite build + go build -tags embedui
 bin\logforge.exe                        # http://127.0.0.1:8787
 ```
+
+**Windows launcher:** `start.ps1` rebuilds when the source has changed, starts logforge and opens the browser. Close its window to stop it. For a desktop shortcut, point it at `powershell.exe -NoProfile -ExecutionPolicy Bypass -File <repo>\start.ps1` and use `scripts/logforge.ico`.
 
 **Development (hot reload):**
 
