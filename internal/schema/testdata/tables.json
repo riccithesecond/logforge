@@ -1,0 +1,58 @@
+{
+  "DeviceProcessEvents": {
+    "name": "DeviceProcessEvents",
+    "description": "Process creation and related events (Defender XDR).",
+    "time_column": "Timestamp",
+    "action_types": ["ProcessCreated", "OpenProcessApiCall"],
+    "row_count": 0,
+    "latest_partition": null,
+    "columns": [
+      {"name": "Timestamp", "type": "TIMESTAMP", "nullable": false, "description": "Event time (UTC)"},
+      {"name": "DeviceId", "type": "STRING", "nullable": false, "description": "Device id"},
+      {"name": "DeviceName", "type": "STRING", "nullable": false, "description": "Device FQDN"},
+      {"name": "ActionType", "type": "STRING", "nullable": false, "description": "Event type"},
+      {"name": "FileName", "type": "STRING", "nullable": true, "description": "Image name"},
+      {"name": "ProcessId", "type": "INT", "nullable": true, "description": "PID"},
+      {"name": "ProcessCommandLine", "type": "STRING", "nullable": true, "description": "Command line"},
+      {"name": "AccountName", "type": "STRING", "nullable": true, "description": "Account"},
+      {"name": "AdditionalFields", "type": "JSON", "nullable": true, "description": "Extra"},
+      {"name": "ReportId", "type": "STRING", "nullable": false, "description": "Report id"}
+    ]
+  },
+  "AWSCloudTrail": {
+    "name": "AWSCloudTrail",
+    "description": "AWS CloudTrail management events (Sentinel).",
+    "time_column": "TimeGenerated",
+    "action_types": [],
+    "row_count": 12,
+    "latest_partition": "2026-12-30",
+    "columns": [
+      {"name": "TimeGenerated", "type": "TIMESTAMP", "nullable": false, "description": "Event time (UTC)"},
+      {"name": "EventName", "type": "STRING", "nullable": false, "description": "API call"},
+      {"name": "EventSource", "type": "STRING", "nullable": false, "description": "Service"},
+      {"name": "SourceIpAddress", "type": "STRING", "nullable": true, "description": "Caller IP"},
+      {"name": "UserIdentityArn", "type": "STRING", "nullable": true, "description": "Caller ARN"},
+      {"name": "AWSRegion", "type": "STRING", "nullable": true, "description": "Region"},
+      {"name": "SrcPort", "type": "STRING", "nullable": true, "description": "Numeric text"},
+      {"name": "ErrorCode", "type": "STRING", "nullable": true, "description": "Error"},
+      {"name": "Score", "type": "DOUBLE", "nullable": true, "description": "Score"},
+      {"name": "ReadOnly", "type": "BOOLEAN", "nullable": true, "description": "Read-only call"},
+      {"name": "Tags", "type": "STRING[]", "nullable": true, "description": "Tags"}
+    ]
+  },
+  "GitHubAuditLogsV2_CL": {
+    "name": "GitHubAuditLogsV2_CL",
+    "description": "GitHub enterprise audit log (Sentinel custom table).",
+    "time_column": "TimeGenerated",
+    "action_types": [],
+    "row_count": 0,
+    "latest_partition": null,
+    "columns": [
+      {"name": "TimeGenerated", "type": "TIMESTAMP", "nullable": false, "description": "Event time"},
+      {"name": "Action", "type": "STRING", "nullable": false, "description": "Audit action"},
+      {"name": "Actor", "type": "STRING", "nullable": true, "description": "Actor login"},
+      {"name": "ActorId", "type": "DOUBLE", "nullable": true, "description": "Actor id"},
+      {"name": "Repo", "type": "STRING", "nullable": true, "description": "Repository"}
+    ]
+  }
+}

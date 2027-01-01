@@ -1,0 +1,39 @@
+name: AWS privilege escalation via stolen developer credentials
+description: >
+  A developer's Entra ID credentials are phished. The attacker signs in from a
+  new IP, uses the developer's long-lived AWS access key, enumerates IAM
+  permissions, creates a backdoor admin user and attaches AdministratorAccess.
+  GuardDuty raises a finding on the anomalous API activity.
+mitre_techniques: [T1078.004, T1580, T1136.003, T1098.001]
+actor_type: external
+initial_access_vector: phishing
+duration_hours: 3
+bau_ratio: 0.90
+target_users: [dpatel]
+steps:
+  - step_number: 1
+    description: Attacker signs in as the developer from an unfamiliar residential VPN IP
+    mitre_technique: T1078.004
+    actor: attacker
+    target: dpatel
+    tables_affected: [SigninLogs]
+    time_offset_minutes: 0
+  - step_number: 2
+    description: Attacker calls iam:GetAccountAuthorizationDetails and sts:GetCallerIdentity with the developer access key
+    mitre_technique: T1580
+    actor: attacker
+    target: dpatel
+    tables_affected: [AWSCloudTrail]
+    time_offset_minutes: 5
+  - step_number: 3
+    description: Attacker creates IAM user svc-backup-sync and an access key for it
+    mitre_technique: T1136.003
+    actor: attacker
+    tables_affected: [AWSCloudTrail]
+    time_offset_minutes: 12
+  - step_number: 4
+    description: Attacker attaches AdministratorAccess to the new user
+    mitre_technique: T1098.001
+    actor: attacker
+    tables_affected: [AWSCloudTrail, AWSGuardDuty]
+    time_offset_minutes: 14

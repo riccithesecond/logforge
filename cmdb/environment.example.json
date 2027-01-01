@@ -1,0 +1,142 @@
+{
+  "organization": "Plantain Holdings",
+  "users": [
+    {
+      "username": "jsmith",
+      "email": "jordan.smith@plantainholdings.com",
+      "upn": "jsmith@plantainholdings.com",
+      "display_name": "Jordan Smith",
+      "department": "Finance",
+      "title": "Accounts Payable Specialist",
+      "object_id": "6f1c2a3e-8b4d-4e21-9a7c-1d2e3f4a5b61",
+      "is_vip": false,
+      "manager": "cthompson",
+      "workstation": "FIN-WS-042",
+      "normal_login_hours": "08:00-17:30",
+      "normal_login_days": ["Mon", "Tue", "Wed", "Thu", "Fri"],
+      "normal_source_ips": ["10.20.4.42"],
+      "location": "Austin, US",
+      "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0",
+      "mfa_enrolled": true
+    },
+    {
+      "username": "cthompson",
+      "email": "claire.thompson@plantainholdings.com",
+      "upn": "cthompson@plantainholdings.com",
+      "display_name": "Claire Thompson",
+      "department": "Finance",
+      "title": "Chief Financial Officer",
+      "object_id": "0a9b8c7d-6e5f-4a3b-8c2d-1e0f9a8b7c62",
+      "is_vip": true,
+      "workstation": "FIN-LT-001",
+      "normal_login_hours": "07:00-19:00",
+      "normal_login_days": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+      "normal_source_ips": ["10.20.4.11", "203.0.113.24"],
+      "location": "Austin, US",
+      "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_6) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15",
+      "mfa_enrolled": true
+    },
+    {
+      "username": "dpatel",
+      "email": "dev.patel@plantainholdings.com",
+      "upn": "dpatel@plantainholdings.com",
+      "display_name": "Dev Patel",
+      "department": "Engineering",
+      "title": "Senior Cloud Engineer",
+      "object_id": "4d3c2b1a-0f9e-4d8c-b7a6-5f4e3d2c1b63",
+      "is_vip": false,
+      "manager": "mgarcia",
+      "workstation": "ENG-WS-017",
+      "normal_login_hours": "09:00-19:00",
+      "normal_login_days": ["Mon", "Tue", "Wed", "Thu", "Fri"],
+      "normal_source_ips": ["10.20.8.17"],
+      "location": "Austin, US",
+      "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+      "mfa_enrolled": true,
+      "cloud_identities": [
+        { "provider": "aws", "account": "123456789012", "principal": "arn:aws:iam::123456789012:user/dpatel", "role": "DeveloperPowerUser", "access_key_id": "AKIAEXAMPLEDPATEL01" },
+        { "provider": "aws", "account": "210987654321", "principal": "arn:aws:iam::210987654321:user/dpatel", "role": "AdministratorAccess" },
+        { "provider": "gcp", "account": "plantain-analytics-prod", "principal": "dev.patel@plantainholdings.com", "role": "roles/editor" },
+        { "provider": "azure", "account": "8c1f4d2e-3b5a-4c6d-9e7f-0a1b2c3d4e5f", "principal": "4d3c2b1a-0f9e-4d8c-b7a6-5f4e3d2c1b63", "role": "Contributor" },
+        { "provider": "github", "account": "plantain-holdings", "principal": "devpatel-ph", "role": "maintainer" }
+      ]
+    },
+    {
+      "username": "mgarcia",
+      "email": "maria.garcia@plantainholdings.com",
+      "upn": "mgarcia@plantainholdings.com",
+      "display_name": "Maria Garcia",
+      "department": "IT",
+      "title": "IT Systems Administrator",
+      "object_id": "9e8d7c6b-5a4f-4e3d-a2c1-b0a9f8e7d664",
+      "is_vip": false,
+      "workstation": "IT-WS-003",
+      "normal_login_hours": "07:30-18:00",
+      "normal_login_days": ["Mon", "Tue", "Wed", "Thu", "Fri"],
+      "normal_source_ips": ["10.20.2.3"],
+      "location": "Austin, US",
+      "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0",
+      "mfa_enrolled": true,
+      "cloud_identities": [
+        { "provider": "aws", "account": "123456789012", "principal": "arn:aws:iam::123456789012:user/mgarcia", "role": "AdministratorAccess", "access_key_id": "AKIAEXAMPLEMGARCIA1" },
+        { "provider": "azure", "account": "8c1f4d2e-3b5a-4c6d-9e7f-0a1b2c3d4e5f", "principal": "9e8d7c6b-5a4f-4e3d-a2c1-b0a9f8e7d664", "role": "Owner" },
+        { "provider": "github", "account": "plantain-holdings", "principal": "mgarcia-ph", "role": "admin" }
+      ]
+    },
+    {
+      "username": "akim",
+      "email": "alex.kim@plantainholdings.com",
+      "upn": "akim@plantainholdings.com",
+      "display_name": "Alex Kim",
+      "department": "Human Resources",
+      "title": "HR Generalist",
+      "object_id": "1b2c3d4e-5f6a-4b7c-8d9e-0f1a2b3c4d65",
+      "is_vip": false,
+      "workstation": "HR-WS-009",
+      "normal_login_hours": "08:30-17:00",
+      "normal_login_days": ["Mon", "Tue", "Wed", "Thu", "Fri"],
+      "normal_source_ips": ["10.20.6.9"],
+      "location": "Austin, US",
+      "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0",
+      "mfa_enrolled": false
+    }
+  ],
+  "devices": [
+    { "hostname": "FIN-WS-042", "device_id": "a3f9c2e1b7d84f6a9c0e1b2d3f4a5c6e7d8f9a01", "fqdn": "fin-ws-042.corp.plantainholdings.com", "os": "Windows11", "os_version": "23H2", "os_build": "22631.4602", "primary_user": "jsmith", "department": "Finance", "ip_address": "10.20.4.42", "mac_address": "00:1A:2B:3C:4D:42", "subnet": "10.20.4.0/24", "managed": true, "av_product": "Microsoft Defender", "sensor_version": "10.8760.22631.1012", "asset_type": "workstation" },
+    { "hostname": "FIN-LT-001", "device_id": "b4e0d3f2c8e95a7b0d1f2c3e4a5b6d7f8e9a0b12", "fqdn": "fin-lt-001.corp.plantainholdings.com", "os": "macOS", "os_version": "14.6", "os_build": "23G80", "primary_user": "cthompson", "department": "Finance", "ip_address": "10.20.4.11", "mac_address": "00:1A:2B:3C:4D:11", "subnet": "10.20.4.0/24", "managed": true, "av_product": "Microsoft Defender", "sensor_version": "101.24092.0004", "asset_type": "workstation" },
+    { "hostname": "ENG-WS-017", "device_id": "c5f1e4a3d9fa6b8c1e2a3d4f5b6c7e8a9f0b1c23", "fqdn": "eng-ws-017.corp.plantainholdings.com", "os": "Windows11", "os_version": "23H2", "os_build": "22631.4602", "primary_user": "dpatel", "department": "Engineering", "ip_address": "10.20.8.17", "mac_address": "00:1A:2B:3C:4D:17", "subnet": "10.20.8.0/24", "managed": true, "av_product": "Microsoft Defender", "sensor_version": "10.8760.22631.1012", "asset_type": "workstation" },
+    { "hostname": "IT-WS-003", "device_id": "d6a2f5b4eaab7c9d2f3b4e5a6c7d8f9b0a1c2d34", "fqdn": "it-ws-003.corp.plantainholdings.com", "os": "Windows11", "os_version": "23H2", "os_build": "22631.4602", "primary_user": "mgarcia", "department": "IT", "ip_address": "10.20.2.3", "mac_address": "00:1A:2B:3C:4D:03", "subnet": "10.20.2.0/24", "managed": true, "av_product": "Microsoft Defender", "sensor_version": "10.8760.22631.1012", "asset_type": "workstation" },
+    { "hostname": "HR-WS-009", "device_id": "e7b3a6c5fbbc8dae3a4c5f6b7d8e9a0c1b2d3e45", "fqdn": "hr-ws-009.corp.plantainholdings.com", "os": "Windows10", "os_version": "22H2", "os_build": "19045.5247", "primary_user": "akim", "department": "Human Resources", "ip_address": "10.20.6.9", "mac_address": "00:1A:2B:3C:4D:09", "subnet": "10.20.6.0/24", "managed": true, "av_product": "Microsoft Defender", "sensor_version": "10.8760.19045.1012", "asset_type": "workstation" }
+  ],
+  "servers": [
+    { "hostname": "DC01", "device_id": "f8c4b7d6acdd9ebf4b5d6a7c8e9f0b1d2c3e4f56", "fqdn": "dc01.corp.plantainholdings.com", "os": "WindowsServer2022", "os_version": "21H2", "ip_address": "10.20.1.10", "subnet": "10.20.1.0/24", "managed": true, "asset_type": "server", "role": "Domain Controller", "criticality": "critical" },
+    { "hostname": "FS01", "device_id": "09d5c8e7bdeeafc05c6e7b8d9f0a1c2e3d4f5067", "fqdn": "fs01.corp.plantainholdings.com", "os": "WindowsServer2022", "os_version": "21H2", "ip_address": "10.20.1.20", "subnet": "10.20.1.0/24", "managed": true, "asset_type": "server", "role": "File Server (Finance, HR shares)", "criticality": "high" },
+    { "hostname": "JUMP01", "device_id": "1ae6d9f8ceffb0d16d7f8c9e0a1b2d3f4e5a6178", "fqdn": "jump01.corp.plantainholdings.com", "os": "WindowsServer2022", "os_version": "21H2", "ip_address": "10.20.1.30", "subnet": "10.20.1.0/24", "managed": true, "asset_type": "server", "role": "Admin jump host (RDP)", "criticality": "high" }
+  ],
+  "network": {
+    "domain": "corp.plantainholdings.com",
+    "netbios_domain": "PLANTAIN",
+    "internal_subnets": ["10.20.0.0/16"],
+    "dmz_subnets": ["172.16.10.0/24"],
+    "domain_controllers": ["DC01"],
+    "dns_servers": ["10.20.1.10"],
+    "proxy_address": "10.20.1.50:8080",
+    "email_gateway": "Proofpoint",
+    "vpn_gateway": "198.51.100.10",
+    "public_egress_ips": ["198.51.100.20", "198.51.100.21"]
+  },
+  "infrastructure": {
+    "email_security": ["Proofpoint", "Abnormal Security"],
+    "endpoint_security": "Microsoft Defender for Endpoint",
+    "proxy": "Zscaler",
+    "identity_provider": "Entra ID",
+    "siem": "fried-plantains",
+    "cloud_accounts": [
+      { "provider": "aws", "id": "123456789012", "name": "plantain-prod", "regions": ["us-east-1", "us-west-2"] },
+      { "provider": "aws", "id": "210987654321", "name": "plantain-dev", "regions": ["us-east-1"] },
+      { "provider": "gcp", "id": "plantain-analytics-prod", "name": "Analytics (prod)", "tenant_id": "organizations/481516234200", "regions": ["us-central1"] },
+      { "provider": "azure", "id": "8c1f4d2e-3b5a-4c6d-9e7f-0a1b2c3d4e5f", "name": "Plantain-Production", "tenant_id": "72f988bf-0000-4a1b-9c2d-3e4f5a6b7c8d", "regions": ["eastus2"] },
+      { "provider": "github", "id": "plantain-holdings", "name": "Plantain Holdings GitHub org" }
+    ]
+  }
+}

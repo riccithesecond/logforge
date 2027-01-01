@@ -1,0 +1,39 @@
+name: GitHub personal access token theft and workflow tampering
+description: >
+  An infostealer on the cloud engineer's workstation lifts a GitHub PAT. The
+  attacker clones private repositories, adds a malicious step to a release
+  workflow that exfiltrates repository secrets, and disables branch protection
+  to push it. Endpoint telemetry shows the stealer; GitHub audit logs show the
+  repository activity.
+mitre_techniques: [T1555.003, T1528, T1213.003, T1195.002, T1562.001]
+actor_type: external
+initial_access_vector: malware
+duration_hours: 5
+bau_ratio: 0.93
+target_users: [dpatel]
+steps:
+  - step_number: 1
+    description: Infostealer reads the browser credential store on the developer workstation
+    mitre_technique: T1555.003
+    actor: attacker
+    target: dpatel
+    tables_affected: [DeviceProcessEvents, DeviceFileEvents]
+    time_offset_minutes: 0
+  - step_number: 2
+    description: Stolen PAT used from a foreign IP to clone several private repositories
+    mitre_technique: T1213.003
+    actor: attacker
+    tables_affected: [GitHubAuditLogsV2_CL]
+    time_offset_minutes: 95
+  - step_number: 3
+    description: Branch protection disabled on the release repository
+    mitre_technique: T1562.001
+    actor: attacker
+    tables_affected: [GitHubAuditLogsV2_CL]
+    time_offset_minutes: 140
+  - step_number: 4
+    description: Release workflow modified to post secrets to an external webhook
+    mitre_technique: T1195.002
+    actor: attacker
+    tables_affected: [GitHubAuditLogsV2_CL]
+    time_offset_minutes: 152

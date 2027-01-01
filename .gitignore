@@ -1,0 +1,23 @@
+# Secrets and local environment
+.env
+.env.local
+/cmdb/environment.json
+
+# Runtime state: sessions, schema cache, generated runs. Anchored to the
+# repo root so the internal/output Go package is not ignored.
+/data/
+/output/
+
+# Build output
+/bin/
+/web/dist/
+*.exe
+
+# Frontend dependencies
+/web/node_modules/
+
+# Editor / OS noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

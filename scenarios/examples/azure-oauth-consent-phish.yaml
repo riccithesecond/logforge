@@ -1,0 +1,30 @@
+name: Azure illicit OAuth consent and subscription takeover
+description: >
+  The IT administrator consents to a malicious multi-tenant app during a
+  phishing lure. The app's token is used to add a role assignment in the
+  production subscription and create a VM for persistence.
+mitre_techniques: [T1528, T1098.003, T1578.002]
+actor_type: external
+initial_access_vector: consent_phishing
+duration_hours: 4
+bau_ratio: 0.92
+target_users: [mgarcia]
+steps:
+  - step_number: 1
+    description: Admin signs in and grants consent to the "Teams Meeting Sync" multi-tenant application
+    mitre_technique: T1528
+    actor: mgarcia
+    tables_affected: [SigninLogs, AuditLogs]
+    time_offset_minutes: 0
+  - step_number: 2
+    description: Owner role assignment created for the app's service principal on the production subscription
+    mitre_technique: T1098.003
+    actor: attacker
+    tables_affected: [AzureActivity, AuditLogs]
+    time_offset_minutes: 40
+  - step_number: 3
+    description: New VM created in an unused region for persistence
+    mitre_technique: T1578.002
+    actor: attacker
+    tables_affected: [AzureActivity]
+    time_offset_minutes: 55
