@@ -1,6 +1,6 @@
 module github.com/riccithesecond/logforge
 
-go 1.26.4
+go 1.26.12
 
 require (
 	github.com/anthropics/anthropic-sdk-go/v2 v2.27.0

@@ -19,8 +19,8 @@ pass; the items below are what is still open, roughly in order.
 - [ ] Run the Go tests with the race detector (`go test -race ./...`).
 
 ## 2. Hardening
-- [ ] Upgrade Go to >= 1.26.12 — govulncheck reports 23 standard-library
-      findings on 1.26.4.
+- [x] Go 1.26.12, pinned in `go.mod`. Run `govulncheck ./...` regularly and
+      raise the pin when it reports standard-library findings.
 - [x] Check expected-detection IDs against the live rule list, and test them
       after each ship (`internal/server/verify.go`). Checked on
       2026-12-31 against a scratch fried-plantains with hand-written rows.

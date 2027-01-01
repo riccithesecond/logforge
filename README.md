@@ -28,7 +28,7 @@ logforge is a Go server and a React UI, shipped as one binary that listens only 
 
 ## Setup
 
-Requirements: Go 1.26.12 or newer (1.26.4 works, but see Security), Node 24+, and a running fried-plantains.
+Requirements: Go 1.26.12 or newer (an older Go 1.21+ downloads it automatically), Node 24+, and a running fried-plantains.
 
 ```powershell
 git clone https://github.com/riccithesecond/logforge; cd logforge
