@@ -164,7 +164,7 @@ func Toolset() []Tool {
 						"target":              nullableStr("Target user, host or resource"),
 						"tables":              strArr("Tables that should capture this step (may be empty if none can: then report_gap)"),
 						"offset_minutes":      map[string]any{"type": "integer", "description": "Minutes after attack start"},
-						"expected_detections": strArr("Detections this step should trigger: rule ids from list_detections, or plain-language detection logic when no rule covers the step. Unknown ids are rejected."),
+						"expected_detections": strArr("Detections this step should trigger: one bare rule id from list_detections per entry, or plain-language detection logic when no rule covers the step. Unknown ids are rejected."),
 					}, "step_id", "description", "mitre_technique", "mitre_tactic", "actor", "target", "tables", "offset_minutes", "expected_detections"),
 				},
 			}, "name", "summary", "mitre_techniques", "attack_start", "steps"),

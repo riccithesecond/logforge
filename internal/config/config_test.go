@@ -8,7 +8,7 @@ import (
 )
 
 func clearEnv(t *testing.T) {
-	for _, k := range []string{"LOGFORGE_ADDR", "CLAUDE_MODEL", "LOGFORGE_EFFORT", "FP_BASE_URL", "FP_USERNAME", "FP_PASSWORD", "LOGFORGE_ALLOWED_ORIGINS", "FP_UPLOAD_SPACING_MS", "LOGFORGE_MAX_CONTEXT_TOKENS", "LOGFORGE_TEST_KEY"} {
+	for _, k := range []string{"LOGFORGE_PROVIDER", "DEEPSEEK_API_KEY", "DEEPSEEK_MODEL", "LOGFORGE_ADDR", "CLAUDE_MODEL", "LOGFORGE_EFFORT", "FP_BASE_URL", "FP_USERNAME", "FP_PASSWORD", "LOGFORGE_ALLOWED_ORIGINS", "FP_UPLOAD_SPACING_MS", "LOGFORGE_MAX_CONTEXT_TOKENS", "LOGFORGE_TEST_KEY"} {
 		t.Setenv(k, "")
 		os.Unsetenv(k)
 	}
@@ -25,6 +25,26 @@ func TestDefaults(t *testing.T) {
 	}
 	if len(c.Warnings) == 0 {
 		t.Error("missing FP credentials should warn")
+	}
+}
+
+func TestProvider(t *testing.T) {
+	clearEnv(t)
+	t.Setenv("DEEPSEEK_API_KEY", "k")
+	if c, err := Load(""); err != nil || c.Provider != ProviderAnthropic || c.DeepSeekAPIKey != "" {
+		t.Errorf("a key alone must not switch provider: %v", err)
+	}
+	t.Setenv("LOGFORGE_PROVIDER", "deepseek")
+	if c, err := Load(""); err != nil || c.Model != "deepseek-v4-pro" || c.DeepSeekAPIKey != "k" {
+		t.Errorf("deepseek: %v", err)
+	}
+	for k, v := range map[string]string{"DEEPSEEK_MODEL": "claude-opus-5-6", "DEEPSEEK_API_KEY": "", "LOGFORGE_PROVIDER": "other"} {
+		t.Run(k, func(t *testing.T) {
+			t.Setenv(k, v)
+			if _, err := Load(""); err == nil {
+				t.Error("expected an error")
+			}
+		})
 	}
 }
 

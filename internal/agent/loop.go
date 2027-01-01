@@ -24,6 +24,7 @@ import (
 	"github.com/anthropics/anthropic-sdk-go/v2/shared/constant"
 
 	"github.com/riccithesecond/logforge/internal/cmdb"
+	"github.com/riccithesecond/logforge/internal/config"
 	"github.com/riccithesecond/logforge/internal/detection"
 	"github.com/riccithesecond/logforge/internal/schema"
 	"github.com/riccithesecond/logforge/internal/session"
@@ -50,6 +51,7 @@ type Emitter func(Event)
 
 // Config is the per-process model configuration.
 type Config struct {
+	Provider         string // config.ProviderAnthropic (default) or ProviderDeepSeek
 	Model            string
 	Effort           string
 	MaxTokens        int64
@@ -95,7 +97,10 @@ func NewRunner(cfg Config, deps Deps) *Runner {
 	if deps.Log == nil {
 		deps.Log = slog.Default()
 	}
-	return &Runner{cfg: cfg, deps: deps, tools: BuildToolParams(), system: []anthropic.BetaTextBlockParam{{
+	if cfg.Provider == "" {
+		cfg.Provider = config.ProviderAnthropic
+	}
+	return &Runner{cfg: cfg, deps: deps, tools: toolParams(cfg.Provider), system: []anthropic.BetaTextBlockParam{{
 		Text: SystemPrompt,
 		// Breakpoint on the last system block caches tools + system together.
 		CacheControl: anthropic.NewBetaCacheControlEphemeralParam(),
@@ -144,6 +149,20 @@ func (r *Runner) RunTurn(ctx context.Context, s *session.Session, in TurnInput, 
 
 	s.Lock()
 	first := len(s.History) == 0
+	prev := s.Provider
+	if prev == "" {
+		prev = config.ProviderAnthropic // sessions from before providers were recorded
+	}
+	if !first && prev != r.cfg.Provider {
+		s.Unlock()
+		// Thinking blocks are signed by the provider that wrote them, so the
+		// history cannot be replayed to another one.
+		te := &TurnError{Kind: "bad_request", Message: fmt.Sprintf("This session was started with %s and cannot continue on %s. Start a new session; its rows can still be shipped.", prev, r.cfg.Provider)}
+		emit(Event{Type: "error", Data: te})
+		emit(Event{Type: "turn_end", Data: map[string]any{"status": "error"}})
+		return te
+	}
+	s.Provider = r.cfg.Provider
 	text, err := BuildUserTurn(in, s.Settings, cat, sum, now, first)
 	if err != nil {
 		s.Unlock()
@@ -172,7 +191,7 @@ func (r *Runner) RunTurn(ctx context.Context, s *session.Session, in TurnInput, 
 
 	emit(Event{Type: "turn_start", Data: map[string]any{"at": now.UTC()}})
 
-	terr := r.loop(ctx, s, cat, res, emit)
+	terr := r.nameProvider(r.loop(ctx, s, cat, res, emit))
 
 	s.Lock()
 	if terr != nil {
@@ -214,7 +233,7 @@ func (r *Runner) params(s *session.Session) anthropic.BetaMessageNewParams {
 	if effort == "" {
 		effort = r.cfg.Effort
 	}
-	return anthropic.BetaMessageNewParams{
+	p := anthropic.BetaMessageNewParams{
 		Model:     anthropic.Model(r.cfg.Model),
 		MaxTokens: r.cfg.MaxTokens,
 		System:    r.system,
@@ -233,6 +252,10 @@ func (r *Runner) params(s *session.Session) anthropic.BetaMessageNewParams {
 		Fallbacks: anthropic.BetaFallbacksParamUnion{OfDefault: constant.ValueOf[constant.Default]()},
 		Betas:     []anthropic.AnthropicBeta{anthropic.AnthropicBetaServerSideFallback2026_07_01},
 	}
+	if r.cfg.Provider == config.ProviderDeepSeek {
+		deepSeekParams(&p)
+	}
+	return p
 }
 
 func (r *Runner) loop(ctx context.Context, s *session.Session, cat *schema.Catalog, res *cmdb.Resolver, emit Emitter) error {
@@ -253,7 +276,7 @@ func (r *Runner) loop(ctx context.Context, s *session.Session, cat *schema.Catal
 			// run none of its tools, and resend the identical request once.
 			if schemaRetries < maxSchemaRetries {
 				schemaRetries++
-				emit(Event{Type: "warning", Data: map[string]any{"message": "Claude's output did not match a tool schema; discarding it and retrying once."}})
+				emit(Event{Type: "warning", Data: map[string]any{"message": r.providerName() + "'s output did not match a tool schema; discarding it and retrying once."}})
 				continue
 			}
 			return &TurnError{Kind: "schema", Message: "Claude's output repeatedly failed tool-schema enforcement; the response was discarded. Try rephrasing the request."}

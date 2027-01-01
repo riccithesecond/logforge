@@ -197,6 +197,8 @@ type Session struct {
 	Status    string    `json:"status"`
 	LastError string    `json:"last_error,omitempty"`
 	Settings  Settings  `json:"settings"`
+	// Provider is the model API that wrote History.
+	Provider string `json:"provider,omitempty"`
 
 	// History is the exact Messages API conversation, one raw JSON message per
 	// element. It is append-only: assistant turns are stored as returned

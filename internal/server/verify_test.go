@@ -2,6 +2,7 @@ package server
 
 import (
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -92,6 +93,25 @@ func TestShipTestsExpectedDetections(t *testing.T) {
 	}
 	if d := got["SYN-0003"].Detail; d != "the rows were stored but the rule did not match them" {
 		t.Errorf("miss reason: %q", d)
+	}
+}
+
+func TestBrokenRuleIsNotBlamedOnEmptyTables(t *testing.T) {
+	e, id := detEnv(t, "SYN-0001", "SYN-0007", "no rule here; SYN-0002 needs more steps")
+	e.fp.rules = append(e.fp.rules, detection.Rule{ID: "SYN-0007", Name: "join", Query: "DeviceProcessEvents | join AWSCloudTrail on X"})
+	e.fp.matches = func(rid string, _ bool) (int, error) {
+		if rid == "SYN-0002" {
+			t.Error("a rule mentioned in passing was tested")
+		}
+		return 0, &fpclient.StatusError{StatusCode: 400, Detail: "Query execution failed. Check syntax and column names."}
+	}
+	e.do(t, "POST", "/api/sessions/"+id+"/ship", `{}`, nil)
+	got := results(t, e, id)
+	if r := got["SYN-0001"]; r.Status != detection.Errored || !strings.Contains(r.Detail, "can never fire") {
+		t.Errorf("broken rule: %+v", r)
+	}
+	if r := got["SYN-0007"]; !strings.HasSuffix(r.Detail, "no data yet in AWSCloudTrail") {
+		t.Errorf("empty table: %+v", r)
 	}
 }
 

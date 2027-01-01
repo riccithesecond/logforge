@@ -79,8 +79,12 @@ func run(envFile string, lg *slog.Logger) error {
 	// .env by config) or an `ant auth login` profile. logforge never reads or
 	// logs the key itself.
 	client := anthropic.NewClient()
+	if cfg.Provider == config.ProviderDeepSeek {
+		client = agent.NewDeepSeekClient(agent.DeepSeekBaseURL, cfg.DeepSeekAPIKey)
+	}
 	runner := agent.NewRunner(agent.Config{
-		Model: cfg.Model, Effort: cfg.Effort, MaxContextTokens: cfg.MaxContextTokens, OutputDir: cfg.OutputDir,
+		Provider: cfg.Provider,
+		Model:    cfg.Model, Effort: cfg.Effort, MaxContextTokens: cfg.MaxContextTokens, OutputDir: cfg.OutputDir,
 	}, agent.Deps{
 		Client:  client,
 		Catalog: schemas.Current,

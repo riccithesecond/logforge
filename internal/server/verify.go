@@ -65,7 +65,7 @@ func expectedDetections(plan *session.Plan, rules *detection.Catalog, cat *schem
 	}
 	for _, st := range plan.Steps {
 		for _, text := range st.ExpectedDetections {
-			ids := detection.Mentions(text)
+			ids := detection.Expected(text)
 			if len(ids) == 0 && strings.TrimSpace(text) != "" {
 				add("text:"+text, st.StepID, session.DetectionResult{Name: text, Status: detection.NoRule, Detail: "the plan names no fried-plantains rule for this"})
 			}
@@ -147,7 +147,15 @@ func (s *Server) evaluate(ctx context.Context, results []session.DetectionResult
 			s.log.Warn("detection test failed", "rule", r.RuleID, "err", err)
 			r.Status, r.Detail = detection.Errored, safeFPError(err)
 			if emptyTableError(err) {
-				r.Detail = "the rule's query failed; a table it reads may have no data yet (" + strings.Join(r.Tables, ", ") + ")"
+				var empty []string
+				for _, t := range r.Tables {
+					if !shipped[t] {
+						empty = append(empty, t)
+					}
+				}
+				if r.Detail = "the rule's query fails in fried-plantains although its tables have data, so it can never fire"; len(empty) > 0 {
+					r.Detail = "the rule's query failed; fried-plantains may have no data yet in " + strings.Join(empty, ", ")
+				}
 			}
 			continue
 		}

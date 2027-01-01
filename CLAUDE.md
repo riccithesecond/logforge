@@ -23,6 +23,7 @@ logforge is a chat-driven synthetic security-log generator. A Go server (`cmd/lo
   - Never set `budget_tokens`, `temperature`, a forced `tool_choice` or prefill.
   - History is append-only and replayed byte-for-byte.
   - Server-side fallback stays on, and blocks before a `fallback` block are dropped.
+- **DeepSeek is an explicit option** (`LOGFORGE_PROVIDER=deepseek`, `internal/agent/deepseek.go`). Keep its differences in that file, build its client with `WithoutEnvironmentDefaults` so Claude credentials never reach it, and never select it from the presence of a key.
 - **Tools.** Use `strict: true`, `additionalProperties: false` and eager input streaming. Every property is required; optional ones are typed `[T, "null"]`. Dynamic objects travel as JSON strings, because strict mode forbids open objects. Every input is validated with `internal/jsonschema` before its handler runs.
 - **Schema is fried-plantains'.** Never hardcode table columns. Use `schema.Catalog` (live `GET /api/v1/schema/tables`, cached to `data/schema-cache.json`). Column names are case-sensitive.
 - **Detection rules are fried-plantains'.** Never hardcode rule IDs; use `detection.Store`. Never show rule queries to Claude. Credit a ship with a detection only when matches rise above the pre-ship baseline.

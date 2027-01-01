@@ -22,6 +22,7 @@ import (
 var (
 	ruleIDRe     = regexp.MustCompile(`^(FP|SYN)-\d{4}$`)
 	mentionRe    = regexp.MustCompile(`(?i)\b(FP|SYN)-\d+\b`)
+	expectedRe   = regexp.MustCompile(`(?i)^\s*(FP|SYN)-\d+(\s*(,|/|&|\+|and|or)\s*(FP|SYN)-\d+)*\b`)
 	identifierRe = regexp.MustCompile(`[A-Za-z_][A-Za-z0-9_]*`)
 )
 
@@ -43,6 +44,11 @@ func Mentions(text string) []string {
 	}
 	return out
 }
+
+// Expected returns the rule ids an expectation is about: those it starts with.
+// An id later in a sentence is commentary ("no rule; SYN-0010 needs a policy
+// change too") and must not be counted as expected to fire.
+func Expected(text string) []string { return Mentions(expectedRe.FindString(text)) }
 
 // Rule mirrors the fields of fried-plantains DetectionRule logforge uses.
 type Rule struct {

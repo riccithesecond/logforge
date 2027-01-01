@@ -99,6 +99,14 @@ See [.env.example](.env.example). Process environment variables take precedence 
 - `LOGFORGE_EFFORT` (not `CLAUDE_EFFORT`) sets the default effort. Some tools export `CLAUDE_EFFORT` into child shells, and it would silently override this setting.
 - `FP_BASE_URL` must not embed credentials. Plain `http` to a non-loopback host triggers a warning.
 
+### Using DeepSeek instead of Claude
+
+Set `LOGFORGE_PROVIDER=deepseek` and `DEEPSEEK_API_KEY` (model: `DEEPSEEK_MODEL`, default `deepseek-v4-pro`). logforge then calls DeepSeek's Anthropic-compatible API with the same agent loop.
+
+- **Your data goes to DeepSeek:** prompts, threat intel, CMDB identities and generated rows. Claude credentials are never sent there.
+- Strict tool schemas and the fallback model are Claude features. On DeepSeek, logforge's own input validation is the only schema check, so expect more tool calls to be rejected and retried.
+- A session stays with the provider that started it.
+
 ## Security posture
 
 logforge is a local tool, so its threat model is a malicious web page in the same browser. That page could try to drive the API (CSRF or DNS rebinding) or read generated data.

@@ -20,6 +20,13 @@ import (
 // Effort levels accepted by the Messages API output_config.effort field.
 var validEfforts = map[string]bool{"low": true, "medium": true, "high": true, "xhigh": true, "max": true}
 
+// Model API providers. The choice is explicit: a key that happens to be in the
+// environment must never decide which company receives prompts and CMDB data.
+const (
+	ProviderAnthropic = "anthropic"
+	ProviderDeepSeek  = "deepseek"
+)
+
 // Config is the fully validated runtime configuration.
 type Config struct {
 	// Addr is the listen address. It must resolve to a loopback IP: logforge
@@ -31,8 +38,12 @@ type Config struct {
 	// only by the Vite dev server. The server's own origin is always allowed.
 	AllowedOrigins []string
 
-	Model  string
-	Effort string
+	// Provider is the model API: ProviderAnthropic or ProviderDeepSeek.
+	Provider string
+	// DeepSeekAPIKey is set only for ProviderDeepSeek. Never logged or returned.
+	DeepSeekAPIKey string
+	Model          string
+	Effort         string
 	// MaxContextTokens is the context-window ceiling used for the usage
 	// warning. Claude Opus 5.6 has a 1M window; the warning fires at 80%.
 	MaxContextTokens int64
@@ -64,8 +75,8 @@ func Load(envFile string) (*Config, error) {
 	}
 
 	c := &Config{
-		Addr:  get("LOGFORGE_ADDR", "127.0.0.1:8787"),
-		Model: get("CLAUDE_MODEL", "claude-opus-5-6"),
+		Addr:     get("LOGFORGE_ADDR", "127.0.0.1:8787"),
+		Provider: strings.ToLower(get("LOGFORGE_PROVIDER", ProviderAnthropic)),
 		// LOGFORGE_EFFORT rather than CLAUDE_EFFORT: tools such as Claude Code
 		// export CLAUDE_EFFORT into child shells, and it would silently
 		// override this app's setting.
@@ -85,8 +96,20 @@ func Load(envFile string) (*Config, error) {
 	if !validEfforts[c.Effort] {
 		return nil, fmt.Errorf("LOGFORGE_EFFORT must be one of low|medium|high|xhigh|max, got %q", c.Effort)
 	}
-	if strings.TrimSpace(c.Model) == "" {
-		return nil, errors.New("CLAUDE_MODEL must not be empty")
+	switch c.Provider {
+	case ProviderAnthropic:
+		c.Model = get("CLAUDE_MODEL", "claude-opus-5-6")
+	case ProviderDeepSeek:
+		c.Model = get("DEEPSEEK_MODEL", "deepseek-v4-pro")
+		if strings.HasPrefix(c.Model, "claude") {
+			// DeepSeek silently serves its own model under claude-* names.
+			return nil, errors.New("DEEPSEEK_MODEL must be a DeepSeek model such as deepseek-v4-pro or deepseek-flash")
+		}
+		if c.DeepSeekAPIKey = get("DEEPSEEK_API_KEY", ""); c.DeepSeekAPIKey == "" {
+			return nil, errors.New("LOGFORGE_PROVIDER=deepseek needs DEEPSEEK_API_KEY")
+		}
+	default:
+		return nil, fmt.Errorf("LOGFORGE_PROVIDER must be anthropic or deepseek, got %q", c.Provider)
 	}
 
 	maxCtx, err := strconv.ParseInt(get("LOGFORGE_MAX_CONTEXT_TOKENS", "1000000"), 10, 64)

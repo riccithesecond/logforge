@@ -44,6 +44,21 @@ func TestMentionsAndTables(t *testing.T) {
 	}
 }
 
+func TestExpected(t *testing.T) {
+	for text, want := range map[string][]string{
+		"SYN-0001":                          {"SYN-0001"},
+		"SYN-0001 encoded PowerShell":       {"SYN-0001"},
+		"SYN-0001, FP-0002 and FP-0003: x":  {"SYN-0001", "FP-0002", "FP-0003"},
+		"SYN-0001 (unlike SYN-0002)":        {"SYN-0001"},
+		"No rule exists; SYN-0010 only ...": nil,
+		"":                                  nil,
+	} {
+		if got := Expected(text); !reflect.DeepEqual(got, want) {
+			t.Errorf("%q: %v, want %v", text, got, want)
+		}
+	}
+}
+
 func TestIndexRejectsUnsafeIDs(t *testing.T) {
 	for _, id := range []string{"", "../users", "FP-1", "FP-0001/x"} {
 		if _, err := Index([]Rule{{ID: id}}); err == nil {
